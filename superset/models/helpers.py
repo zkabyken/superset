@@ -27,7 +27,7 @@ import re
 import uuid
 from collections.abc import Hashable, Iterator
 from contextlib import contextmanager
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import (
     Any,
     Callable,
@@ -151,6 +151,12 @@ logger = logging.getLogger(__name__)
 
 VIRTUAL_TABLE_ALIAS = "virtual_table"
 SERIES_LIMIT_SUBQ_ALIAS = "series_limit"
+
+
+def _utcnow() -> datetime:
+    """Return a naive UTC datetime, avoiding the deprecated ``datetime.utcnow()``."""
+    return datetime.now(timezone.utc).replace(tzinfo=None)
+
 
 # Offset join column suffix used for joining offset results
 OFFSET_JOIN_COLUMN_SUFFIX = "__offset_join_column_"
@@ -576,9 +582,9 @@ class AuditMixinNullable(AuditMixin):
     Allows creating objects programmatically outside of CRUD
     """
 
-    created_on = sa.Column(sa.DateTime, default=datetime.now, nullable=True)
+    created_on = sa.Column(sa.DateTime, default=_utcnow, nullable=True)
     changed_on = sa.Column(
-        sa.DateTime, default=datetime.now, onupdate=datetime.now, nullable=True
+        sa.DateTime, default=_utcnow, onupdate=_utcnow, nullable=True
     )
 
     @declared_attr
@@ -643,7 +649,7 @@ class AuditMixinNullable(AuditMixin):
 
     def _format_time_humanized(self, timestamp: datetime) -> str:
         locale = str(get_locale())
-        time_diff = datetime.now() - timestamp
+        time_diff = _utcnow() - timestamp
         # Skip activation for 'en' locale as it's humanize's default locale
         if locale == "en":
             return humanize.naturaltime(time_diff)
@@ -739,7 +745,7 @@ class SoftDeleteMixin:
         # Naive datetime, mirroring AuditMixinNullable.changed_on. PR #33693
         # reverted a UTC migration on the audit columns; if/when those move
         # to UTC-aware, this assignment should follow.
-        self.deleted_at = datetime.now()
+        self.deleted_at = _utcnow()
 
     def restore(self) -> None:
         """Clear the soft-delete marker, making this object active again."""
@@ -1486,7 +1492,7 @@ class ExploreMixin:  # pylint: disable=too-many-public-methods
         This method is the unified entry point for query execution across all
         datasource types (Query, SqlaTable, etc.).
         """
-        qry_start_dttm = datetime.now()
+        qry_start_dttm = _utcnow()
         query_str_ext = self.get_query_str_extended(query_obj)
         sql = query_str_ext.sql
 
@@ -1551,7 +1557,7 @@ class ExploreMixin:  # pylint: disable=too-many-public-methods
             rejected_filter_columns=query_str_ext.rejected_filter_columns,
             status=status,
             df=df,
-            duration=datetime.now() - qry_start_dttm,
+            duration=_utcnow() - qry_start_dttm,
             query=sql,
             errors=errors,
             error_message=error_message,
