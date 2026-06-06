@@ -67,7 +67,7 @@ export const extractLabel = (filter?: FilterState): string | null => {
   if (filter?.value) {
     const arr = ensureIsArray(filter.value);
     // To avoid returning an array with a simple comma ", " or similar
-    const nonEmpty = arr.filter(v => v != null && v !== '');
+    const nonEmpty = arr.filter(v => v !== null && v !== undefined && v !== '');
     if (nonEmpty.length === 0) return null;
     return nonEmpty.join(', ');
   }
@@ -83,7 +83,7 @@ const selectIndicatorValue = (
   const arrValues = Array.isArray(values) ? values : [values];
 
   if (
-    values == null ||
+    values === null || values === undefined ||
     (filter.isDateFilter && values === NO_TIME_RANGE) ||
     arrValues.length === 0
   ) {
