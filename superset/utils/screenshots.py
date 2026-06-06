@@ -87,7 +87,7 @@ class ScreenshotCachePayload:
         image: bytes | None = None,
         status: StatusValues = StatusValues.PENDING,
         timestamp: str = "",
-    ):
+    ) -> None:
         self._image = image
         self._timestamp = timestamp or datetime.now().isoformat()
         self.status = StatusValues.UPDATED if image else status
@@ -183,10 +183,10 @@ class BaseScreenshot:
     thumb_size: WindowSize = DEFAULT_SCREENSHOT_THUMBNAIL_SIZE
     cache: Cache = thumbnail_cache
 
-    def __init__(self, url: str, digest: str | None):
+    def __init__(self, url: str, digest: str | None) -> None:
         self.digest = digest
         self.url = url
-        self.screenshot = None
+        self.screenshot: bytes | None = None
 
     def driver(self, window_size: WindowSize | None = None) -> WebDriver:
         window_size = window_size or self.window_size
@@ -321,7 +321,7 @@ class BaseScreenshot:
         crop: bool = True,
     ) -> bytes:
         thumb_size = thumb_size or cls.thumb_size
-        img = Image.open(BytesIO(img_bytes))
+        img: Image.Image = Image.open(BytesIO(img_bytes))
         logger.debug("Selenium image size: %s", str(img.size))
         if crop and img.size[1] != cls.window_size[1]:
             desired_ratio = float(cls.window_size[1]) / cls.window_size[0]
@@ -348,7 +348,7 @@ class ChartScreenshot(BaseScreenshot):
         digest: str | None,
         window_size: WindowSize | None = None,
         thumb_size: WindowSize | None = None,
-    ):
+    ) -> None:
         # Chart reports are in standalone="true" mode
         url = modify_url_query(
             url,
@@ -369,7 +369,7 @@ class DashboardScreenshot(BaseScreenshot):
         digest: str | None,
         window_size: WindowSize | None = None,
         thumb_size: WindowSize | None = None,
-    ):
+    ) -> None:
         # per the element above, dashboard screenshots
         # should always capture in standalone
         url = modify_url_query(
